@@ -28,7 +28,14 @@ const User = db.define('User', {
         type: DataTypes.STRING,
         allowNull: false
     },
-    // TODO: Add role field (employee, manager, admin)
+    role: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: 'employee',
+        validate: {
+            isIn: [['employee', 'manager', 'admin']]
+        }
+    }
 });
 
 // Project Model
@@ -78,23 +85,43 @@ const Task = db.define('Task', {
 });
 
 // Define Relationships
-User.hasMany(Project, { foreignKey: 'managerId', as: 'managedProjects' });
-Project.belongsTo(User, { foreignKey: 'managerId', as: 'manager' });
+User.hasMany(Project, {
+    foreignKey: 'managerId',
+    as: 'managedProjects'
+});
 
-Project.hasMany(Task, { foreignKey: 'projectId' });
-Task.belongsTo(Project, { foreignKey: 'projectId' });
+Project.belongsTo(User, {
+    foreignKey: 'managerId',
+    as: 'manager'
+});
 
-User.hasMany(Task, { foreignKey: 'assignedUserId', as: 'assignedTasks' });
-Task.belongsTo(User, { foreignKey: 'assignedUserId', as: 'assignedUser' });
+Project.hasMany(Task, {
+    foreignKey: 'projectId'
+});
+
+Task.belongsTo(Project, {
+    foreignKey: 'projectId'
+});
+
+User.hasMany(Task, {
+    foreignKey: 'assignedUserId',
+    as: 'assignedTasks'
+});
+
+Task.belongsTo(User, {
+    foreignKey: 'assignedUserId',
+    as: 'assignedUser'
+});
 
 // Initialize database
 async function initializeDatabase() {
     try {
         await db.authenticate();
         console.log('Database connection established successfully.');
-        
+
         await db.sync({ force: false });
         console.log('Database synchronized successfully.');
+
     } catch (error) {
         console.error('Unable to connect to database:', error);
     }
